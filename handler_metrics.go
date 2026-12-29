@@ -16,3 +16,10 @@ func (ac *apiConfig) handlerMetrics(w http.ResponseWriter, r *http.Request) {
 		log.Printf("couldn't write hits: %v", err)
 	}
 }
+
+func (ac *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ac.fileserverHits.Add(1)
+		next.ServeHTTP(w, r)
+	})
+}
