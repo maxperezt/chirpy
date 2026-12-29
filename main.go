@@ -11,8 +11,8 @@ func main() {
 	const filepathRoot = "."
 
 	serveMux := http.NewServeMux()
-	serveMux.Handle("/", http.FileServer(http.Dir(filepathRoot)))
-
+	serveMux.Handle("/app/", http.StripPrefix("/app", http.FileServer(http.Dir(filepathRoot))))
+	serveMux.Handle("/healthz", http.HandlerFunc(handlerReadiness))
 	server := http.Server{
 		Addr:           port,
 		Handler:        serveMux,
