@@ -23,9 +23,13 @@ func main() {
 	const filepathRoot = "."
 
 	config := apiConfig{}
+
 	serveMux := http.NewServeMux()
 	serveMux.Handle("/app/", http.StripPrefix("/app", config.middlewareMetricsInc(http.FileServer(http.Dir(filepathRoot)))))
 	serveMux.HandleFunc("/healthz", handlerReadiness)
+	serveMux.HandleFunc("/metrics", config.handlerMetrics)
+	serveMux.HandleFunc("/reset", config.handlerReset)
+
 	server := http.Server{
 		Addr:           port,
 		Handler:        serveMux,
