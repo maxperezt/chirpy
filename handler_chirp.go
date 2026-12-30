@@ -5,14 +5,18 @@ import (
 	"io"
 	"net/http"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
-func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
+type Chirp struct {
+	Body   string    `json:"body"`
+	UserId uuid.UUID `json:"user_id"`
+}
+
+func handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
-	type requestBody struct {
-		Body string `json:"body"`
-	}
 	type responseBody struct {
 		CleanedBody string `json:"cleaned_body"`
 	}
@@ -23,7 +27,7 @@ func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reqBody := requestBody{}
+	reqBody := Chirp{}
 	if err := json.Unmarshal(data, &reqBody); err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
 		return
