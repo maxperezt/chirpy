@@ -14,8 +14,9 @@ import (
 )
 
 type apiConfig struct {
-	fileserverHits atomic.Int32
+	platform       string
 	db             *database.Queries
+	fileserverHits atomic.Int32
 }
 
 func main() {
@@ -23,6 +24,12 @@ func main() {
 	const filepathRoot = "."
 
 	godotenv.Load(".env")
+
+	platform := os.Getenv("PLATFORM")
+	if platform == "" {
+		log.Fatalf("PLATFORM env variable must be set")
+	}
+
 	dbURL := os.Getenv("DB_URL")
 	if dbURL == "" {
 		log.Fatalf("DB_URL env variable must be set")
@@ -33,7 +40,10 @@ func main() {
 		log.Fatalf("couldn't open a connection to the database %v", err)
 	}
 
-	config := apiConfig{db: database.New(db)}
+	config := apiConfig{
+		platform: platform,
+		db:       database.New(db),
+	}
 
 	serveMux := http.NewServeMux()
 	serveMux.Handle("/app/", http.StripPrefix("/app", config.middlewareMetricsInc(http.FileServer(http.Dir(filepathRoot)))))

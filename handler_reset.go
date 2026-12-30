@@ -1,18 +1,29 @@
 package main
 
 import (
-	"log"
 	"net/http"
 )
 
 func (ac *apiConfig) handlerReset(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Content-Type", "text/plain; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
 
+	if ac.platform != "dev" {
+		w.WriteHeader(http.StatusForbidden)
+		w.Write([]byte("reset is only allowed in dev environment\n"))
+
+		return
+	}
+
+	err := ac.db.Reset(r.Context())
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte("couldn't delete users\n"))
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
 	ac.fileserverHits.Store(0)
 
-	_, err := w.Write([]byte("Hits reset to 0\n"))
-	if err != nil {
-		log.Printf("couldn't write reset body: %v", err)
-	}
+	w.Write([]byte("hits reset to 0\n"))
+	w.Write([]byte("deleted users"))
 }

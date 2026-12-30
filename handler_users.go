@@ -2,8 +2,8 @@ package main
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -16,7 +16,7 @@ func (ap *apiConfig) handlerCreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	type responseBody struct {
 		Id        uuid.UUID `json:"id"`
-		CreatedAt time.Time `json:"creted_at"`
+		CreatedAt time.Time `json:"created_at"`
 		UpdateAt  time.Time `json:"updated_at"`
 		Email     string    `json:"email"`
 	}
@@ -30,7 +30,11 @@ func (ap *apiConfig) handlerCreateUser(w http.ResponseWriter, r *http.Request) {
 
 	user, err := ap.db.CreateUser(r.Context(), reqBody.Email)
 	if err != nil {
-		log.Printf("bad request: %v", err)
+		if strings.Contains(err.Error(), "duplicate key") {
+			respondWithError(w, http.StatusConflict, "user already exists")
+			return
+		}
+
 		respondWithError(w, http.StatusInternalServerError, "couldn't create user in database")
 		return
 	}
