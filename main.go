@@ -14,7 +14,7 @@ import (
 
 type apiConfig struct {
 	fileserverHits atomic.Int32
-	dbQueries      *database.Queries
+	db             *database.Queries
 }
 
 func main() {
@@ -27,7 +27,7 @@ func main() {
 		log.Fatalf("couldn't open a connection to the database %v", err)
 	}
 
-	config := apiConfig{dbQueries: database.New(db)}
+	config := apiConfig{db: database.New(db)}
 
 	serveMux := http.NewServeMux()
 	serveMux.Handle("/app/", http.StripPrefix("/app", config.middlewareMetricsInc(http.FileServer(http.Dir(filepathRoot)))))
