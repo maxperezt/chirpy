@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 	"github.com/maxperezt/chirpy/internal/database"
 )
@@ -21,7 +22,12 @@ func main() {
 	const port = ":8080"
 	const filepathRoot = "."
 
+	godotenv.Load(".env")
 	dbURL := os.Getenv("DB_URL")
+	if dbURL == "" {
+		log.Fatalf("DB_URL env variable must be set")
+	}
+
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
 		log.Fatalf("couldn't open a connection to the database %v", err)
@@ -33,6 +39,7 @@ func main() {
 	serveMux.Handle("/app/", http.StripPrefix("/app", config.middlewareMetricsInc(http.FileServer(http.Dir(filepathRoot)))))
 	serveMux.HandleFunc("GET /api/healthz", handlerReadiness)
 	serveMux.HandleFunc("POST /api/validate_chirp", handlerValidateChirp)
+	serveMux.HandleFunc("POST /api/users", config.handlerCreateUser)
 	serveMux.HandleFunc("GET /admin/metrics", config.handlerMetrics)
 	serveMux.HandleFunc("POST /admin/reset", config.handlerReset)
 
