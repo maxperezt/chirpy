@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 )
 
 func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
@@ -13,17 +14,18 @@ func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
 		Body string `json:"body"`
 	}
 	type responseBody struct {
-		Valid bool `json:"valid"`
+		CleanedBody string `json:"cleaned_body"`
 	}
+
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "something went wrong")
+		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
 		return
 	}
 
 	reqBody := requestBody{}
 	if err := json.Unmarshal(data, &reqBody); err != nil {
-		respondWithError(w, http.StatusInternalServerError, "something went wrong")
+		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
 		return
 	}
 
@@ -33,7 +35,21 @@ func handlerValidateChirp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondWithJSON(w, http.StatusOK, responseBody{
-		Valid: true,
+		CleanedBody: replaceBadWords(reqBody.Body),
 	})
 
+}
+
+func replaceBadWords(text string) string {
+	const censor = "****"
+	badWords := map[string]string{"kerfuffle": censor, "sharbert": censor, "fornax": censor}
+
+	words := strings.Split(text, " ")
+	for i, word := range words {
+		if _, ok := badWords[strings.ToLower(word)]; ok {
+			words[i] = censor
+		}
+	}
+
+	return strings.Join(words, " ")
 }
