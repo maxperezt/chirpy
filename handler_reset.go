@@ -11,7 +11,7 @@ func (ac *apiConfig) handlerReset(w http.ResponseWriter, r *http.Request) {
 
 	ac.fileserverHits.Store(0)
 
-	_, err := w.Write([]byte("Hits reset to 0"))
+	_, err := w.Write([]byte("Hits reset to 0\n"))
 	if err != nil {
 		log.Printf("couldn't write reset body: %v", err)
 	}
