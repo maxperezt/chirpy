@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -13,11 +14,11 @@ import (
 )
 
 type Chirp struct {
-	Id        uuid.UUID `json:"id"`
+	ID        uuid.UUID `json:"id"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	Body      string    `json:"body"`
-	UserId    uuid.UUID `json:"user_id"`
+	UserID    uuid.UUID `json:"user_id"`
 }
 
 func (ac *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
@@ -25,7 +26,7 @@ func (ac *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) 
 
 	type requestBody struct {
 		Body   string    `json:"body"`
-		UserId uuid.UUID `json:"user_id"`
+		UserID uuid.UUID `json:"user_id"`
 	}
 
 	data, err := io.ReadAll(r.Body)
@@ -49,7 +50,7 @@ func (ac *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) 
 		r.Context(),
 		database.CreateChirpParams{
 			Body:   reqBody.Body,
-			UserID: reqBody.UserId,
+			UserID: reqBody.UserID,
 		})
 	if err != nil {
 		log.Printf("failed to create chirp: %v", err)
@@ -58,11 +59,11 @@ func (ac *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) 
 	}
 
 	respondWithJSON(w, http.StatusCreated, Chirp{
-		Id:        chirp.ID,
+		ID:        chirp.ID,
 		CreatedAt: chirp.CreatedAt,
 		UpdatedAt: chirp.UpdateAt,
 		Body:      replaceBadWords(chirp.Body),
-		UserId:    chirp.UserID,
+		UserID:    chirp.UserID,
 	})
 
 }
@@ -84,19 +85,48 @@ func replaceBadWords(text string) string {
 func (ac *apiConfig) handlerChirpsRetrieve(w http.ResponseWriter, r *http.Request) {
 	chirps, err := ac.db.GetChirps(r.Context())
 	if err != nil {
-		log.Printf("couldn't retrieve chirps from database: %v", err)
+		log.Printf("couldn't retrieve chirps from database: %v\n", err)
 		respondWithError(w, http.StatusInternalServerError, "couldn't retrieve chirps")
+		return
 	}
 
 	response := []Chirp{}
 	for _, chirp := range chirps {
 		response = append(response, Chirp{
-			Id:        chirp.ID,
+			ID:        chirp.ID,
 			CreatedAt: chirp.CreatedAt,
 			UpdatedAt: chirp.UpdateAt,
 			Body:      chirp.Body,
-			UserId:    chirp.UserID,
+			UserID:    chirp.UserID,
 		})
 	}
 	respondWithJSON(w, http.StatusOK, response)
+}
+
+func (ac *apiConfig) handlerChirpRetrieve(w http.ResponseWriter, r *http.Request) {
+	chirpUUID, err := uuid.Parse(r.PathValue("chirpID"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, "invalid Chirp ID")
+		return
+	}
+
+	chirpZero := database.Chirp{}
+	chirp, err := ac.db.GetChirp(r.Context(), chirpUUID)
+	if chirp == chirpZero {
+		respondWithError(w, http.StatusNotFound, fmt.Sprintf("couldn't find chirp with id: %s", chirpUUID))
+		return
+	} else if err != nil {
+		log.Printf("couldn't retrieve chirp from database: %v\n", err)
+		respondWithError(w, http.StatusInternalServerError, "couldn't retrieve chirp")
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, Chirp{
+		ID:        chirp.ID,
+		CreatedAt: chirp.CreatedAt,
+		UpdatedAt: chirp.UpdateAt,
+		Body:      chirp.Body,
+		UserID:    chirp.UserID,
+	})
+
 }
