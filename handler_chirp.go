@@ -3,22 +3,29 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/maxperezt/chirpy/internal/database"
 )
 
 type Chirp struct {
-	Body   string    `json:"body"`
-	UserId uuid.UUID `json:"user_id"`
+	Id        uuid.UUID `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Body      string    `json:"body"`
+	UserId    uuid.UUID `json:"user_id"`
 }
 
-func handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
+func (ac *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
-	type responseBody struct {
-		CleanedBody string `json:"cleaned_body"`
+	type requestBody struct {
+		Body   string    `json:"body"`
+		UserId uuid.UUID `json:"user_id"`
 	}
 
 	data, err := io.ReadAll(r.Body)
@@ -27,7 +34,7 @@ func handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	reqBody := Chirp{}
+	reqBody := requestBody{}
 	if err := json.Unmarshal(data, &reqBody); err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
 		return
@@ -38,8 +45,24 @@ func handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, responseBody{
-		CleanedBody: replaceBadWords(reqBody.Body),
+	chirp, err := ac.db.CreateChirp(
+		r.Context(),
+		database.CreateChirpParams{
+			Body:   reqBody.Body,
+			UserID: reqBody.UserId,
+		})
+	if err != nil {
+		log.Printf("failed to create chirp: %v", err)
+		respondWithError(w, http.StatusInternalServerError, "couldn't create chirp in the database")
+		return
+	}
+
+	respondWithJSON(w, http.StatusCreated, Chirp{
+		Id:        chirp.ID,
+		CreatedAt: chirp.CreatedAt,
+		UpdatedAt: chirp.UpdateAt,
+		Body:      replaceBadWords(chirp.Body),
+		UserId:    chirp.UserID,
 	})
 
 }

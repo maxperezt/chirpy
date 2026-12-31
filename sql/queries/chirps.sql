@@ -1,3 +1,4 @@
+-- name: CreateChirp :one
 INSERT INTO chirps  (id, created_at, update_at, body, user_id)
 VALUES(
     gen_random_uuid(),
