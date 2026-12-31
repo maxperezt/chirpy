@@ -56,6 +56,8 @@ func main() {
 
 	serveMux.HandleFunc("POST /api/users", config.handlerUserCreate)
 
+	serveMux.HandleFunc("POST /api/login", config.handlerLogin)
+
 	serveMux.HandleFunc("GET /admin/metrics", config.handlerMetrics)
 	serveMux.HandleFunc("POST /admin/reset", config.handlerReset)
 
