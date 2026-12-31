@@ -80,3 +80,23 @@ func replaceBadWords(text string) string {
 
 	return strings.Join(words, " ")
 }
+
+func (ac *apiConfig) handlerChirpsRetrieve(w http.ResponseWriter, r *http.Request) {
+	chirps, err := ac.db.GetChirps(r.Context())
+	if err != nil {
+		log.Printf("couldn't retrieve chirps from database: %v", err)
+		respondWithError(w, http.StatusInternalServerError, "couldn't retrieve chirps")
+	}
+
+	response := []Chirp{}
+	for _, chirp := range chirps {
+		response = append(response, Chirp{
+			Id:        chirp.ID,
+			CreatedAt: chirp.CreatedAt,
+			UpdatedAt: chirp.UpdateAt,
+			Body:      chirp.Body,
+			UserId:    chirp.UserID,
+		})
+	}
+	respondWithJSON(w, http.StatusOK, response)
+}
