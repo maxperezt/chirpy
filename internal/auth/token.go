@@ -3,7 +3,8 @@ package auth
 import (
 	"errors"
 	"fmt"
-	"log"
+	"net/http"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -28,7 +29,6 @@ func MakeJWT(userID uuid.UUID, tokenSecret string, expiresIn time.Duration) (str
 		return "", fmt.Errorf("couldn't sign token: %w", err)
 	}
 
-	log.Println(signed)
 	return signed, nil
 }
 
@@ -51,4 +51,13 @@ func ValidateJWT(tokenString, tokenSecret string) (uuid.UUID, error) {
 	}
 
 	return userID, nil
+}
+
+func GetBearerToken(headers http.Header) (string, error) {
+	tokenString, found := strings.CutPrefix(headers.Get("Authorization"), "Bearer ")
+	if !found || tokenString == "" {
+		return "", fmt.Errorf("couldn't find token")
+	}
+
+	return tokenString, nil
 }
