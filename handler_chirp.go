@@ -1,9 +1,7 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -29,16 +27,9 @@ func (ac *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) 
 		UserID uuid.UUID `json:"user_id"`
 	}
 
-	data, err := io.ReadAll(r.Body)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
-		return
-	}
-
-	reqBody := requestBody{}
-	if err := json.Unmarshal(data, &reqBody); err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
-		return
+	var reqBody requestBody
+	if err := parseRequestBody(r, &reqBody); err != nil {
+		respondWithError(w, http.StatusBadRequest, "couldn't read create chirp request")
 	}
 
 	if len(reqBody.Body) > 140 {

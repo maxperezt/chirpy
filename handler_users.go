@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"log"
 	"net/http"
 	"strings"
@@ -18,11 +17,9 @@ func (ap *apiConfig) handlerUserCreate(w http.ResponseWriter, r *http.Request) {
 		Password string `json:"password"`
 	}
 
-	decoder := json.NewDecoder(r.Body)
-	reqBody := requestBody{}
-	if err := decoder.Decode(&reqBody); err != nil {
-		respondWithError(w, http.StatusInternalServerError, "couldn't read user request")
-		return
+	var reqBody requestBody
+	if err := parseRequestBody(r, &reqBody); err != nil {
+		respondWithError(w, http.StatusBadRequest, "couldn't read create user request")
 	}
 
 	passwordHash, err := auth.HashPassword(reqBody.Password)
