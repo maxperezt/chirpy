@@ -16,6 +16,7 @@ import (
 type apiConfig struct {
 	platform       string
 	db             *database.Queries
+	signingSecret  string
 	fileserverHits atomic.Int32
 }
 
@@ -35,14 +36,20 @@ func main() {
 		log.Fatalf("DB_URL env variable must be set")
 	}
 
+	signingSecret := os.Getenv("SIGNING_SECRET")
+	if signingSecret == "" {
+		log.Fatalf("SIGNING_SECRET env variable must be set")
+	}
+
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
 		log.Fatalf("couldn't open a connection to the database %v", err)
 	}
 
 	config := apiConfig{
-		platform: platform,
-		db:       database.New(db),
+		platform:      platform,
+		db:            database.New(db),
+		signingSecret: signingSecret,
 	}
 
 	serveMux := http.NewServeMux()
