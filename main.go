@@ -21,13 +21,7 @@ type apiConfig struct {
 	fileserverHits atomic.Int32
 }
 
-func main() {
-	const port = ":8080"
-	const filepathRoot = "."
-	const tokenDurationString = "1h"
-
-	godotenv.Load(".env")
-
+func CreateConfig() *apiConfig {
 	platform := os.Getenv("PLATFORM")
 	if platform == "" {
 		log.Fatalf("PLATFORM env variable must be set")
@@ -43,23 +37,36 @@ func main() {
 		log.Fatalf("SIGNING_SECRET env variable must be set")
 	}
 
+	tokenTTL := os.Getenv("TOKEN_TTL")
+	if signingSecret == "" {
+		log.Fatalf("SIGNING_SECRET env variable must be set")
+	}
+
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
 		log.Fatalf("couldn't open a connection to the database %v", err)
 	}
 
-	tokenDuration, err := time.ParseDuration(tokenDurationString)
+	tokenDuration, err := time.ParseDuration(tokenTTL)
 	if err != nil {
 		log.Fatalf("couldn't set token duration: %v", err)
-		return
 	}
 
-	config := apiConfig{
+	return &apiConfig{
 		platform:      platform,
 		db:            database.New(db),
 		signingSecret: signingSecret,
 		tokenDuration: tokenDuration,
 	}
+}
+
+func main() {
+	const port = ":8080"
+	const filepathRoot = "."
+
+	godotenv.Load(".env")
+
+	config := CreateConfig()
 
 	serveMux := http.NewServeMux()
 	serveMux.Handle("/app/", http.StripPrefix("/app", config.middlewareMetricsInc(http.FileServer(http.Dir(filepathRoot)))))
