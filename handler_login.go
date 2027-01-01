@@ -52,14 +52,7 @@ func (ac *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	expiresIn, err := time.ParseDuration("1h")
-	if err != nil {
-		log.Println(err)
-		respondWithError(w, http.StatusBadRequest, "invalid duration")
-		return
-	}
-
-	accessToken, err := auth.MakeJWT(user.ID, ac.signingSecret, expiresIn)
+	accessToken, err := auth.MakeJWT(user.ID, ac.signingSecret, ac.tokenDuration)
 	if err != nil {
 		log.Printf("%s: %v", errorUserLogin, err)
 		respondWithError(w, http.StatusInternalServerError, errorUserLogin)

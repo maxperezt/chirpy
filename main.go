@@ -17,12 +17,14 @@ type apiConfig struct {
 	platform       string
 	db             *database.Queries
 	signingSecret  string
+	tokenDuration  time.Duration
 	fileserverHits atomic.Int32
 }
 
 func main() {
 	const port = ":8080"
 	const filepathRoot = "."
+	const tokenDurationString = "1h"
 
 	godotenv.Load(".env")
 
@@ -46,10 +48,17 @@ func main() {
 		log.Fatalf("couldn't open a connection to the database %v", err)
 	}
 
+	tokenDuration, err := time.ParseDuration(tokenDurationString)
+	if err != nil {
+		log.Fatalf("couldn't set token duration: %v", err)
+		return
+	}
+
 	config := apiConfig{
 		platform:      platform,
 		db:            database.New(db),
 		signingSecret: signingSecret,
+		tokenDuration: tokenDuration,
 	}
 
 	serveMux := http.NewServeMux()
@@ -64,6 +73,9 @@ func main() {
 	serveMux.HandleFunc("POST /api/users", config.handlerUserCreate)
 
 	serveMux.HandleFunc("POST /api/login", config.handlerLogin)
+
+	serveMux.HandleFunc("POST /api/refresh", config.handlerRefresh)
+	serveMux.HandleFunc("POST /api/revoke", config.handlerRevoke)
 
 	serveMux.HandleFunc("GET /admin/metrics", config.handlerMetrics)
 	serveMux.HandleFunc("POST /admin/reset", config.handlerReset)
