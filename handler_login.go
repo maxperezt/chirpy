@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 	"time"
@@ -59,11 +58,10 @@ func (ac *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	refreshTokenDuration, _ := time.ParseDuration(fmt.Sprintf("%dh", 24*60))
 	refreshToken, err := ac.db.CreateRefreshToken(r.Context(), database.CreateRefreshTokenParams{
 		Token:     auth.MakeRefreshToken(),
 		UserID:    user.ID,
-		ExpiresAt: time.Now().Add(refreshTokenDuration),
+		ExpiresAt: time.Now().Add(time.Hour * 24 * 60),
 	})
 	if err != nil {
 		log.Printf("%s: %v", errorUserLogin, err)

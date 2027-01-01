@@ -24,11 +24,11 @@ func (ac *apiConfig) handlerRefresh(w http.ResponseWriter, r *http.Request) {
 	refreshToken, err := ac.db.GetRefreshToken(r.Context(), refreshTokenString)
 	if err != nil {
 		log.Println(err)
-		respondWithError(w, http.StatusInternalServerError, errorInvalidToken)
+		respondWithError(w, http.StatusUnauthorized, errorInvalidToken)
 		return
 	}
 	if refreshToken.RevokedAt.Valid || time.Now().UTC().After(refreshToken.ExpiresAt) {
-		respondWithError(w, http.StatusInternalServerError, "expired or revoked refresh token")
+		respondWithError(w, http.StatusUnauthorized, "expired or revoked refresh token")
 		return
 	}
 
@@ -43,7 +43,4 @@ func (ac *apiConfig) handlerRefresh(w http.ResponseWriter, r *http.Request) {
 		Token: token,
 	})
 
-}
-func (ac *apiConfig) handlerRevoke(w http.ResponseWriter, r *http.Request) {
-	return
 }
