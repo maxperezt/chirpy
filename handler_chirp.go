@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/maxperezt/chirpy/internal/auth"
 	"github.com/maxperezt/chirpy/internal/database"
 )
 
@@ -23,13 +24,26 @@ func (ac *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) 
 	defer r.Body.Close()
 
 	type requestBody struct {
-		Body   string    `json:"body"`
-		UserID uuid.UUID `json:"user_id"`
+		Body string `json:"body"`
 	}
 
 	var reqBody requestBody
 	if err := parseRequestBody(r, &reqBody); err != nil {
 		respondWithError(w, http.StatusBadRequest, "couldn't read create chirp request")
+	}
+
+	tokenString, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		log.Println(err)
+		respondWithError(w, http.StatusUnauthorized, "unauthorized user")
+		return
+	}
+
+	userID, err := auth.ValidateJWT(tokenString, ac.signingSecret)
+	if err != nil {
+		log.Println(err)
+		respondWithError(w, http.StatusUnauthorized, "unauthorized user")
+		return
 	}
 
 	if len(reqBody.Body) > 140 {
@@ -41,7 +55,7 @@ func (ac *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) 
 		r.Context(),
 		database.CreateChirpParams{
 			Body:   reqBody.Body,
-			UserID: reqBody.UserID,
+			UserID: userID,
 		})
 	if err != nil {
 		log.Printf("failed to create chirp: %v", err)
