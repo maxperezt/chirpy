@@ -135,3 +135,43 @@ func (ac *apiConfig) handlerChirpRetrieve(w http.ResponseWriter, r *http.Request
 	})
 
 }
+func (ac *apiConfig) handlerChirpDelete(w http.ResponseWriter, r *http.Request) {
+	chirpID, err := uuid.Parse(r.PathValue("chirpID"))
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, "invalid Chirp ID")
+		return
+	}
+
+	tokenString, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		log.Println(err)
+		respondWithError(w, http.StatusUnauthorized, "couldn't find access token")
+		return
+	}
+
+	userID, err := auth.ValidateJWT(tokenString, ac.signingSecret)
+	if err != nil {
+		log.Println(err)
+		respondWithError(w, http.StatusUnauthorized, "couldn't validate access token")
+		return
+	}
+
+	chirp, err := ac.db.GetChirp(r.Context(), chirpID)
+	if err != nil {
+		respondWithError(w, http.StatusNotFound, "chirp not found")
+		return
+	}
+
+	if chirp.UserID != userID {
+		respondWithError(w, http.StatusForbidden, "user isn't the owner of this chirp")
+		return
+	}
+
+	err = ac.db.DeleteChirp(r.Context(), chirpID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "couldn't delete chirp")
+		return
+	}
+
+	respondWithJSON(w, http.StatusNoContent, nil)
+}

@@ -76,6 +76,7 @@ func main() {
 	serveMux.HandleFunc("POST /api/chirps", config.handlerChirpCreate)
 	serveMux.HandleFunc("GET /api/chirps", config.handlerChirpsRetrieve)
 	serveMux.HandleFunc("GET /api/chirps/{chirpID}", config.handlerChirpRetrieve)
+	serveMux.HandleFunc("DELETE /api/chirps/{chirpID}", config.handlerChirpDelete)
 
 	serveMux.HandleFunc("POST /api/users", config.handlerUserCreate)
 	serveMux.HandleFunc("PUT /api/users", config.handlerUserUpdate)
