@@ -34,7 +34,7 @@ func (ac *apiConfig) handlePolkaUserUpgrade(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	_, err = ac.db.UpgradeUser(r.Context(), userID)
+	_, err = ac.db.UpgradeUserToChirpyRed(r.Context(), userID)
 	if err != nil {
 		fmt.Println(err)
 		respondWithError(w, http.StatusNotFound, "user not found")
