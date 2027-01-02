@@ -17,7 +17,7 @@ func (ac *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 		Email    string `json:"email"`
 	}
 	type requestResponse struct {
-		User
+		User         User
 		AccessToken  string `json:"token"`
 		RefreshToken string `json:"refresh_token"`
 	}
