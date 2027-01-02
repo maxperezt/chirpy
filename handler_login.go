@@ -31,13 +31,8 @@ func (ac *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 
 	user, err := ac.db.GetUserByEmail(r.Context(), reqBody.Email)
 	if err != nil {
-		var userZero database.User
-		if user == userZero {
-			respondWithError(w, http.StatusNotFound, "user doesn't exist")
-			return
-		}
 		log.Printf("%s: %v", errorUserLogin, err)
-		respondWithError(w, http.StatusInternalServerError, errorUserLogin)
+		respondWithError(w, http.StatusNotFound, "user doesn't exist")
 		return
 	}
 
@@ -70,10 +65,7 @@ func (ac *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondWithJSON(w, http.StatusOK, requestResponse{
-		ID:           user.ID,
-		CreatedAt:    user.CreatedAt,
-		UpdatedAt:    user.UpdatedAt,
-		Email:        user.Email,
+		User:         dbUserToUser(user),
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken.Token,
 	})

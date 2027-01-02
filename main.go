@@ -71,6 +71,7 @@ func main() {
 	serveMux := http.NewServeMux()
 	serveMux.Handle("/app/", http.StripPrefix("/app", config.middlewareMetricsInc(http.FileServer(http.Dir(filepathRoot)))))
 
+	// api endpoints
 	serveMux.HandleFunc("GET /api/healthz", handlerReadiness)
 
 	serveMux.HandleFunc("POST /api/chirps", config.handlerChirpCreate)
@@ -85,7 +86,9 @@ func main() {
 
 	serveMux.HandleFunc("POST /api/refresh", config.handlerRefresh)
 	serveMux.HandleFunc("POST /api/revoke", config.handlerRevoke)
-
+	// api webhooks
+	serveMux.HandleFunc("POST /api/polka/webhooks", config.handlePolkaUserUpgrade)
+	// admin endpoints
 	serveMux.HandleFunc("GET /admin/metrics", config.handlerMetrics)
 	serveMux.HandleFunc("POST /admin/reset", config.handlerReset)
 
