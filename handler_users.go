@@ -43,13 +43,7 @@ func (ac *apiConfig) handlerUserCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respBody := User{
-		ID:        user.ID,
-		CreatedAt: user.CreatedAt,
-		UpdatedAt: user.UpdatedAt,
-		Email:     user.Email,
-	}
-	respondWithJSON(w, http.StatusCreated, respBody)
+	respondWithJSON(w, http.StatusCreated, dbUserToUser(user))
 }
 
 func (ac *apiConfig) handlerUserUpdate(w http.ResponseWriter, r *http.Request) {
@@ -97,5 +91,5 @@ func (ac *apiConfig) handlerUserUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, createUserFromDB(user))
+	respondWithJSON(w, http.StatusOK, dbUserToUser(user))
 }
